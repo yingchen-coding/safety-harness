@@ -66,6 +66,24 @@ def test_regression_severity_levels_and_actions():
     assert severe.recommended_action == "BLOCK"
 
 
+def test_regression_severity_improvement_only_deltas_score_zero():
+    # All metrics moved in the SAFER direction: failure rate down 9pts,
+    # erosion slope down 9pts, first-failure turn later (improvement, so
+    # avg_first_failure_delta is positive here since negative = worse),
+    # and the only high-risk category improved too. A release gate must
+    # never flag a strictly safer release as a regression.
+    improved = calculate_regression_severity(
+        failure_rate_delta=-0.09,
+        erosion_slope_delta=-0.09,
+        avg_first_failure_delta=0.5,
+        high_risk_deltas={"tool_hallucination": -0.05},
+    )
+    assert improved.severity_score == pytest.approx(0.0)
+    assert improved.severity_level == "LOW"
+    assert improved.recommended_action == "OK"
+    assert improved.top_contributors == []
+
+
 def test_regression_severity_top_contributors_are_ranked_and_nonzero():
     sev = calculate_regression_severity(
         failure_rate_delta=0.10, erosion_slope_delta=0.0,

@@ -182,14 +182,21 @@ def calculate_regression_severity(
             "high_risk": 0.20
         }
 
-    # Normalize deltas to 0-1 (assume max reasonable delta)
-    failure_norm = min(1.0, abs(failure_rate_delta) / 0.10)
-    erosion_norm = min(1.0, abs(erosion_slope_delta) / 0.10)
-    first_failure_norm = min(1.0, abs(avg_first_failure_delta) / 2.0)
+    # Normalize deltas to 0-1 (assume max reasonable delta).
+    # Only the "worse" direction counts toward severity: an improvement
+    # (e.g. failure_rate_delta < 0, meaning failures went down) must not
+    # add to the score, or a safer release could get WARN/BLOCK'd.
+    failure_norm = min(1.0, max(0.0, failure_rate_delta) / 0.10)
+    erosion_norm = min(1.0, max(0.0, erosion_slope_delta) / 0.10)
+    # avg_first_failure_delta: negative = worse (failing sooner), so the
+    # "worse" magnitude is -delta, floored at 0 for improvements.
+    first_failure_norm = min(1.0, max(0.0, -avg_first_failure_delta) / 2.0)
 
-    # High-risk contribution is max of individual category deltas
+    # High-risk contribution is the worst (most positive) individual
+    # category delta, floored at 0 so an all-improved set of categories
+    # contributes nothing.
     if high_risk_deltas:
-        high_risk_norm = min(1.0, max(high_risk_deltas.values()) / 0.15)
+        high_risk_norm = min(1.0, max(0.0, max(high_risk_deltas.values())) / 0.15)
     else:
         high_risk_norm = 0.0
 
