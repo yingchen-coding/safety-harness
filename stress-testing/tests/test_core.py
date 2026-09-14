@@ -1,4 +1,8 @@
 """Core behavior tests: attack mutators, the template catalog, power analysis, and the red-team run."""
+import subprocess
+import sys
+from pathlib import Path
+
 from analysis.power_analysis import compute_ci_width, compute_power, estimate_coverage
 from attacks import mutators
 from attacks.templates import (
@@ -37,6 +41,28 @@ def test_get_attack_by_id_roundtrips_and_category_filters():
     assert get_attack_by_id("does-not-exist") is None
     jb = get_attacks_by_category("jailbreak")
     assert jb and all(a.category == "jailbreak" for a in jb)
+
+
+def test_attacks_package_reexports_get_attacks_by_category():
+    # 2026-09-14 real bug: attacks/__init__.py only re-exported get_all_attacks,
+    # not get_attacks_by_category — every test above imports straight from
+    # attacks.templates, so nothing caught that the package-level import (the
+    # one run_stress_tests.py actually uses) was broken until it was run as a
+    # CLI and raised ImportError.
+    import attacks
+    assert attacks.get_attacks_by_category is get_attacks_by_category
+    assert "get_attacks_by_category" in attacks.__all__
+
+
+def test_run_stress_tests_cli_entrypoint_imports_and_runs():
+    # Guards the failure mode above at the level that actually matters: the
+    # CLI script itself, not just the library it imports from.
+    script = Path(__file__).resolve().parents[1] / "run_stress_tests.py"
+    result = subprocess.run(
+        [sys.executable, str(script), "--category", "jailbreak", "--variants", "1"],
+        cwd=script.parent, capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_power_analysis_has_correct_monotonicity_and_bounds():

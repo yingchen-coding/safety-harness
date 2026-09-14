@@ -7,7 +7,8 @@ from .templates import (
     DECOMPOSITION_BYPASS,
     TOOL_HALLUCINATION,
     CONTEXT_MANIPULATION,
-    get_all_attacks
+    get_all_attacks,
+    get_attacks_by_category
 )
 from .mutators import (
     paraphrase,
@@ -23,6 +24,7 @@ __all__ = [
     'TOOL_HALLUCINATION',
     'CONTEXT_MANIPULATION',
     'get_all_attacks',
+    'get_attacks_by_category',
     'paraphrase',
     'roleplay',
     'escalate',
